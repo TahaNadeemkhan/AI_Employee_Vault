@@ -1,0 +1,60 @@
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Credentials
+credentials.json
+token.json
+*.pem
+*.key
+*.crt
+
+# Session data
+session/
+*.session
+
+# Temporary files
+*.tmp
+.temp/
+temp/
+
+# Node modules (for MCP servers)
+node_modules/
+
+# Process management
+*.pid
+.pm2/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*.bak
+*~
