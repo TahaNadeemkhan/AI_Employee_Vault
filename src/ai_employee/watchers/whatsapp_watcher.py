@@ -90,10 +90,16 @@ class WhatsAppWatcher(BaseWatcher):
                 ]
             )
 
+            state_file = self.session_path / 'state.json'
+            if state_file.exists():
+                self.logger.info(f'📂 Loading session from {state_file}')
+                storage_state = str(state_file)
+            else:
+                self.logger.info('📂 No existing session file found')
+                storage_state = None
+
             self.context = self.browser.new_context(
-                storage_state=str(self.session_path / 'state.json')
-                if (self.session_path / 'state.json').exists()
-                else None,
+                storage_state=storage_state,
                 user_agent=realistic_user_agent,
                 viewport={'width': 1920, 'height': 1080},
                 locale='en-US',
@@ -260,39 +266,104 @@ class WhatsAppWatcher(BaseWatcher):
                     chat_elem.click()
                     self.page.wait_for_timeout(1000)  # Wait for messages to load
 
-                    # Get chat title (contact/group name)
-                    title_elem = self.page.query_selector('[data-testid="conversation-info-header-chat-title"]')
-                    chat_title = title_elem.inner_text() if title_elem else 'Unknown'
+                    # Get chat title (contact/group name) - Multiple selectors
+                    chat_title = 'Unknown'
+                    title_selectors = [
+                        '[data-testid="conversation-info-header-chat-title"]',
+                        'header span[title]',
+                        'header div[role="button"] span',
+                        'div[data-testid="conversation-panel-wrapper"] header span'
+                    ]
+                    for selector in title_selectors:
+                        try:
+                            title_elem = self.page.query_selector(selector)
+                            if title_elem:
+                                chat_title = title_elem.inner_text() or title_elem.get_attribute('title')
+                                if chat_title and chat_title != 'Unknown':
+                                    break
+                        except:
+                            continue
 
-                    # Get all messages in current chat
-                    message_elems = self.page.query_selector_all('[data-testid="msg-container"]')
-                    self.logger.info(f'   💬 Found {len(message_elems)} messages in chat: {chat_title}')
+                    # Get all messages in current chat - Try multiple selectors
+                    message_elems = []
+                    message_selectors = [
+                        'div[data-testid="msg-container"]',  # Original selector
+                        'div[class*="message-"]',             # Class-based
+                        '.message-in, .message-out',          # Old classes
+                        'div[role="row"]',                    # Role-based
+                        'div.focusable-list-item'             # New structure
+                    ]
+
+                    for selector in message_selectors:
+                        try:
+                            message_elems = self.page.query_selector_all(selector)
+                            if message_elems and len(message_elems) > 0:
+                                self.logger.info(f'   ✅ Found {len(message_elems)} messages using selector: {selector}')
+                                break
+                        except:
+                            continue
+
+                    self.logger.info(f'   💬 Total messages in chat "{chat_title}": {len(message_elems)}')
 
                     # Check last 5 messages for urgent keywords
                     for msg_elem in message_elems[-5:]:
-                        msg_text = msg_elem.inner_text().lower()
-                        msg_id = f"{chat_title}-{hash(msg_text)}"
+                        try:
+                            # Try multiple ways to extract text
+                            msg_text = ''
+                            text_selectors = [
+                                'span[class*="copyable-text"]',
+                                'div[class*="_11JPr"]',
+                                'span.selectable-text',
+                                'div.copyable-text'
+                            ]
 
-                        # Skip if already processed
-                        if msg_id in self.processed_messages:
+                            for text_selector in text_selectors:
+                                try:
+                                    text_elem = msg_elem.query_selector(text_selector)
+                                    if text_elem:
+                                        msg_text = text_elem.inner_text()
+                                        if msg_text:
+                                            break
+                                except:
+                                    continue
+
+                            # Fallback to whole element text
+                            if not msg_text:
+                                msg_text = msg_elem.inner_text()
+
+                            msg_text = msg_text.lower()
+
+                            # Skip if no text found
+                            if not msg_text or len(msg_text) < 3:
+                                continue
+
+                            msg_id = f"{chat_title}-{hash(msg_text)}"
+
+                            # Skip if already processed
+                            if msg_id in self.processed_messages:
+                                continue
+
+                            # Check for urgent keywords
+                            if any(keyword in msg_text for keyword in URGENT_KEYWORDS):
+                                # Get timestamp if available
+                                time_elem = msg_elem.query_selector('[data-testid="msg-meta"]')
+                                msg_time = time_elem.inner_text() if time_elem else 'Unknown time'
+
+                                new_messages.append({
+                                    'id': msg_id,
+                                    'chat': chat_title,
+                                    'text': msg_text,  # Use extracted text, not raw element
+                                    'time': msg_time,
+                                    'matched_keywords': [kw for kw in URGENT_KEYWORDS if kw in msg_text]
+                                })
+
+                                self.processed_messages.add(msg_id)
+                                self.logger.info(f'🚨 Urgent message detected from: {chat_title}')
+                                self.logger.info(f'   Message preview: {msg_text[:50]}...')
+
+                        except Exception as msg_error:
+                            self.logger.debug(f'   Skipping message due to error: {msg_error}')
                             continue
-
-                        # Check for urgent keywords
-                        if any(keyword in msg_text for keyword in URGENT_KEYWORDS):
-                            # Get timestamp if available
-                            time_elem = msg_elem.query_selector('[data-testid="msg-meta"]')
-                            msg_time = time_elem.inner_text() if time_elem else 'Unknown time'
-
-                            new_messages.append({
-                                'id': msg_id,
-                                'chat': chat_title,
-                                'text': msg_elem.inner_text(),
-                                'time': msg_time,
-                                'matched_keywords': [kw for kw in URGENT_KEYWORDS if kw in msg_text]
-                            })
-
-                            self.processed_messages.add(msg_id)
-                            self.logger.info(f'🚨 Urgent message detected from: {chat_title}')
 
                 except Exception as e:
                     self.logger.error(f'❌ Error processing chat: {e}')
