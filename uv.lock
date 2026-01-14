@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.13"
 
 [[package]]
-name = "ai-employee-vault"
+name = "ai-employee"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [

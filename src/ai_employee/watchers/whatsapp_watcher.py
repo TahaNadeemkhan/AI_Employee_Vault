@@ -10,7 +10,7 @@ import logging
 import os
 from pathlib import Path
 from datetime import datetime
-from base_watcher import BaseWatcher
+from ai_employee.core.base_watcher import BaseWatcher
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 import json
 

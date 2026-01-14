@@ -9,7 +9,7 @@ import logging
 import os
 from pathlib import Path
 from datetime import datetime
-from base_watcher import BaseWatcher
+from ai_employee.core.base_watcher import BaseWatcher
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request

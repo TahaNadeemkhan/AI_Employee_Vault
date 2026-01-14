@@ -20,13 +20,14 @@ from datetime import datetime
 from typing import List, Optional, Dict, Tuple
 from dataclasses import dataclass
 from dotenv import load_dotenv
+from ai_employee.utils.logging import JsonLogger
 
 # Load environment variables
 load_dotenv()
 
 # Import LinkedIn poster for API mode
 try:
-    from linkedin_poster import LinkedInConfig, LinkedInPoster
+    from ai_employee.integrations.linkedin import LinkedInConfig, LinkedInPoster
     LINKEDIN_AVAILABLE = True
 except ImportError:
     LINKEDIN_AVAILABLE = False
@@ -510,6 +511,13 @@ class Orchestrator:
 
         # Setup logging
         self.logger = self._setup_logging()
+        
+        # Setup Audit Logger
+        try:
+            self.audit_logger = JsonLogger("Orchestrator", config.vault_path)
+        except Exception as e:
+            self.logger.warning(f"Failed to initialize audit logger: {e}")
+            self.audit_logger = None
 
         # Setup components
         self.claude = ClaudeExecutor(config, self.logger)
@@ -630,12 +638,33 @@ class Orchestrator:
             plan_path = self.folders.plans / plan_filename
             plan_path.write_text(plan_content, encoding='utf-8')
             self.logger.info(f"📝 Created plan: {plan_filename}")
+            
+            if self.audit_logger:
+                self.audit_logger.log_action(
+                    action_type="plan_created",
+                    parameters={
+                        "plan_file": plan_filename,
+                        "source_file": file_path.name,
+                        "requires_approval": requires_approval
+                    }
+                )
 
         # Step 4: HITL Approval workflow (if needed and enabled)
         if requires_approval and self.config.enable_hitl:
             self.logger.warning(f"⚠️ Approval required: {reason}")
-            self.approval_handler.create_approval_request(file_path, content, reason)
+            approval_path = self.approval_handler.create_approval_request(file_path, content, reason)
             self.logger.info(f"⏸️ Waiting for approval in /Pending_Approval")
+            
+            if self.audit_logger:
+                self.audit_logger.log_action(
+                    action_type="approval_requested",
+                    parameters={
+                        "reason": reason,
+                        "source_file": file_path.name,
+                        "approval_file": approval_path.name
+                    },
+                    result="pending"
+                )
             return  # Stop here, wait for human approval
 
         # Step 5: Execute action using skills (if enabled) or direct Claude
@@ -720,6 +749,14 @@ class Orchestrator:
                         self.logger.info("   📋 Please post manually on LinkedIn.com instead")
                     elif not self.linkedin_poster or self.linkedin_poster.config.posting_mode == 'manual':
                         self.logger.info("   📋 Please post manually on LinkedIn.com")
+                    
+                    if self.audit_logger:
+                        self.audit_logger.log_action(
+                            action_type="linkedin_post",
+                            parameters={"file": file.name, "mode": "api" if posted_successfully else "manual"},
+                            approval_status="approved",
+                            result="success" if posted_successfully else "manual_required"
+                        )
 
                     # Move to Done with POSTED prefix
                     prefix = "POSTED"
@@ -737,12 +774,21 @@ class Orchestrator:
                     self.logger.info(f"🚀 Executing approved action: {source_file}")
 
                     # Execute the approved action
+                    success = False
                     if self.config.enable_skills:
                         prompt = f"Execute the approved action from: {source_file}"
-                        self.skill_invoker.invoke_skill('process-tasks', prompt)
+                        success = self.skill_invoker.invoke_skill('process-tasks', prompt)
                     else:
                         prompt = f"Execute the approved action from Needs_Action/{source_file}"
-                        self.claude.execute_task(prompt)
+                        success = self.claude.execute_task(prompt)
+                    
+                    if self.audit_logger:
+                        self.audit_logger.log_action(
+                            action_type="approved_execution",
+                            parameters={"source_file": source_file, "approval_file": file.name},
+                            approval_status="approved",
+                            result="success" if success else "failed"
+                        )
 
                 # Move approval file to Done with prefix
                 prefix = self._determine_prefix(file.name)
@@ -755,6 +801,12 @@ class Orchestrator:
 
             except Exception as e:
                 self.logger.error(f"   ✗ Failed to process {file.name}: {e}")
+                if self.audit_logger:
+                    self.audit_logger.log_action(
+                        action_type="execution_error",
+                        parameters={"file": file.name, "error": str(e)},
+                        result="error"
+                    )
 
     def _extract_source_file(self, content: str) -> Optional[str]:
         """Extract source file name from approval request."""

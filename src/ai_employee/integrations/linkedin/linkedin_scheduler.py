@@ -10,7 +10,7 @@ import time
 import logging
 from pathlib import Path
 from datetime import datetime
-from linkedin_poster import LinkedInPoster, LinkedInConfig
+from ai_employee.integrations.linkedin.linkedin_poster import LinkedInPoster, LinkedInConfig
 
 
 def setup_logging():

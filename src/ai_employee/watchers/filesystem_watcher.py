@@ -3,7 +3,7 @@ import shutil
 import time
 from pathlib import Path
 from datetime import datetime
-from base_watcher import BaseWatcher
+from ai_employee.core.base_watcher import BaseWatcher
 
 # Logging setup
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
