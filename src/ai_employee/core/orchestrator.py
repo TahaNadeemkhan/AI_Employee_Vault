@@ -377,18 +377,28 @@ class SkillInvoker:
 
     def invoke_skill(self, skill_name: str, prompt: str) -> bool:
         """
-        Invoke a Claude Code skill using Bonsai wrapper.
+        Invoke a Claude Code skill using either Bonsai (free) or Claude (paid) mode.
         """
         try:
-            self.logger.info(f"🎯 Invoking skill via Bonsai: /{skill_name}")
+            mode = self.config.processing_mode
+            mode_display = "Bonsai (Free)" if mode == "bonsai" else "Claude (Paid)"
+            self.logger.info(f"🎯 Invoking skill via {mode_display}: /{skill_name}")
 
-            # Using 'bonsai start claude' as the prefix
             full_command = f'/{skill_name} {prompt}'
-            cmd = [
-                "bonsai", "start", "claude",
-                "--permission-mode", "acceptEdits",
-                full_command
-            ]
+
+            # Build command based on processing mode
+            if mode == "bonsai":
+                cmd = [
+                    "bonsai", "start", "claude",
+                    "--permission-mode", "acceptEdits",
+                    full_command
+                ]
+            else:  # paid mode
+                cmd = [
+                    "claude",
+                    "--permission-mode", "acceptEdits",
+                    full_command
+                ]
 
             env = self._prepare_environment()
 
@@ -776,14 +786,14 @@ class Orchestrator:
 
     def run(self):
         """Main run loop."""
+        import typer
         self.folders.ensure_all_exist()
-        print("=" * 70)
-        print("🚀 AI Employee Orchestrator - Gold Tier Edition")
-        print("=" * 70)
-        print(f"📁 Vault: {self.config.vault_path}")
-        print(f"🤖 Mode: {self.config.processing_mode.upper()}")
-        # ... [rest of the startup banner]
-        print("=" * 70)
+        typer.secho("=" * 70, fg=typer.colors.CYAN)
+        typer.secho("🚀 AI Employee Orchestrator - Gold Tier Edition", fg=typer.colors.GREEN, bold=True)
+        typer.secho("=" * 70, fg=typer.colors.CYAN)
+        self.logger.info(f"Vault: {self.config.vault_path}")
+        self.logger.info(f"Mode: {self.config.processing_mode.upper()}")
+        typer.secho("=" * 70, fg=typer.colors.CYAN)
 
         self.logger.info("Orchestrator started with Gold Tier features")
         try:
@@ -794,17 +804,18 @@ class Orchestrator:
             self.logger.info("Keyboard interrupt received")
         finally:
             self.logger.info("Orchestrator stopped")
-            print("\n👋 Goodbye!")
+            typer.echo("\n👋 Goodbye!")
 
 
 def main():
     """Entry point."""
+    import logging
     try:
         config = OrchestratorConfig.from_env()
         orchestrator = Orchestrator(config)
         orchestrator.run()
     except Exception as e:
-        print(f"❌ Fatal error: {e}")
+        logging.getLogger("ai-employee").error(f"❌ Fatal error: {e}", exc_info=True)
         sys.exit(1)
 
 
