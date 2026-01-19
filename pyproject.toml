@@ -25,8 +25,12 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "black>=23.0.0",
-    "pytest>=7.0.0",
+    "pytest>=9.0.2",
     "pytest-mock>=3.10.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "pytest-xdist>=3.5.0",
+    "freezegun>=1.4.0",
     "mypy>=1.0.0",
 ]
 
@@ -50,7 +54,49 @@ warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false
 
-[dependency-groups]
-dev = [
-    "pytest>=9.0.2",
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "--verbose",
+    "--strict-markers",
+    "--cov=src",
+    "--cov-report=html",
+    "--cov-report=term-missing",
+    "--cov-fail-under=80",
+]
+markers = [
+    "unit: Unit tests with mocks only",
+    "integration: Integration tests with multiple components",
+    "e2e: End-to-end tests with full workflows",
+    "real: Real credential tests (not in CI/CD)",
+    "slow: Tests that take >5 seconds",
+]
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "*/tests/*",
+    "*/test_*.py",
+    "*/__pycache__/*",
+    "*/site-packages/*",
+]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\bProtocol\):",
+    "@(abc\\.)?abstractmethod",
 ]

@@ -1,0 +1,12 @@
+{
+  "id": "msg_003",
+  "chat_id": "chat_11111",
+  "sender": "+1-555-0300",
+  "sender_name": "Partner Company",
+  "timestamp": "2026-01-19T12:00:00Z",
+  "text": "Please review this urgent contract: https://docs.google.com/document/d/abc123 and let me know ASAP. We need your signature today!",
+  "keywords_matched": ["urgent", "contract", "help"],
+  "reply_url": "https://wa.me/15550300",
+  "read": false,
+  "media": null
+}
