@@ -1,61 +1,36 @@
-# Environment variables and secrets
+# Environment
 .env
 .env.local
-.env.*.local
+
+# Vault data (except structure)
+vault/**/*
+!vault/**/.gitkeep
 
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-venv/
-env/
-ENV/
-.venv
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
 
-# Logs
-*.log
-logs/
-*.log.*
+# Docker volumes
+volumes/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # OS
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
-*.swp
-*.swo
+whatsapp_session_data/.gmail_processed_ids.json
 
-# Credentials
-credentials.json
-token.json
+# OAuth credentials - DO NOT COMMIT
 token.pickle
-*.pem
-*.key
-*.crt
-
-# Session data
-session/
-*.session
-
-# Temporary files
-*.tmp
-.temp/
-temp/
-
-# Node modules (for MCP servers)
-node_modules/
-
-# Process management
-*.pid
-.pm2/
-
-# Database
-*.db
-*.sqlite
-*.sqlite3
-
-# Backup files
-*.bak
-*~
+credentials.json

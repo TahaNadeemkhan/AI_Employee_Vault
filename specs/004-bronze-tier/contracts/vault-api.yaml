@@ -1,0 +1,513 @@
+openapi: 3.1.0
+info:
+  title: Vault Service API
+  description: |
+    REST API for managing AI Employee vault files (tasks, plans, approvals).
+    Provides CRUD operations on vault entities with SQLite metadata + filesystem storage.
+  version: 1.0.0
+  contact:
+    name: AI Employee Team
+servers:
+  - url: http://localhost:8001
+    description: Local development (Bronze tier)
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check if Vault Service is healthy (database + filesystem accessible)
+      operationId: health_check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service is unhealthy (database or filesystem issues)
+
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      description: Expose Prometheus metrics for monitoring
+      operationId: get_metrics
+      responses:
+        '200':
+          description: Metrics in Prometheus format
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /tasks:
+    get:
+      summary: List tasks
+      description: Get tasks filtered by folder and/or status
+      operationId: list_tasks
+      parameters:
+        - name: folder
+          in: query
+          schema:
+            type: string
+            enum: [Inbox, Needs_Action, Plans, Pending_Approval, Done, Errors]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_progress, done, error]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+
+    post:
+      summary: Create task
+      description: Create a new task (from email or manual input)
+      operationId: create_task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid request body
+        '507':
+          description: Insufficient storage space
+
+  /tasks/{task_id}:
+    get:
+      summary: Get task
+      description: Get task by ID (includes file content)
+      operationId: get_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Task not found
+
+    patch:
+      summary: Update task
+      description: Update task status or folder
+      operationId: update_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid request body
+        '404':
+          description: Task not found
+
+    delete:
+      summary: Delete task
+      description: Delete task and associated files
+      operationId: delete_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Task deleted successfully
+        '404':
+          description: Task not found
+
+  /tasks/{task_id}/move:
+    patch:
+      summary: Move task to folder
+      description: Move task to different vault folder
+      operationId: move_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [folder]
+              properties:
+                folder:
+                  type: string
+                  enum: [Inbox, Needs_Action, Plans, Pending_Approval, Done, Errors]
+      responses:
+        '200':
+          description: Task moved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid folder
+        '404':
+          description: Task not found
+
+  /plans:
+    post:
+      summary: Create action plan
+      description: Create action plan for a task (typically from LLM provider)
+      operationId: create_plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionPlanCreate'
+      responses:
+        '201':
+          description: Plan created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionPlan'
+        '400':
+          description: Invalid request body
+
+  /plans/{plan_id}:
+    get:
+      summary: Get action plan
+      description: Get plan by ID
+      operationId: get_plan
+      parameters:
+        - name: plan_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Plan details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionPlan'
+        '404':
+          description: Plan not found
+
+  /approvals:
+    get:
+      summary: List approval requests
+      description: Get pending or all approval requests
+      operationId: list_approvals
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, expired]
+      responses:
+        '200':
+          description: List of approval requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApprovalRequest'
+
+    post:
+      summary: Create approval request
+      description: Create approval request for risky action
+      operationId: create_approval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequestCreate'
+      responses:
+        '201':
+          description: Approval request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequest'
+        '400':
+          description: Invalid request body
+
+  /approvals/{approval_id}:
+    patch:
+      summary: Review approval request
+      description: Approve or reject approval request
+      operationId: review_approval
+      parameters:
+        - name: approval_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reviewed_by]
+              properties:
+                status:
+                  type: string
+                  enum: [approved, rejected]
+                reviewed_by:
+                  type: string
+                  format: email
+                review_comment:
+                  type: string
+      responses:
+        '200':
+          description: Approval reviewed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequest'
+        '400':
+          description: Invalid status or expired
+        '404':
+          description: Approval not found
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, database, filesystem]
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        database:
+          type: boolean
+        filesystem:
+          type: boolean
+        vault_path:
+          type: string
+
+    Task:
+      type: object
+      required: [id, title, content, source, priority, folder, status, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          minLength: 1
+        source:
+          type: string
+          enum: [email, manual]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        folder:
+          type: string
+          enum: [Inbox, Needs_Action, Plans, Pending_Approval, Done, Errors]
+        status:
+          type: string
+          enum: [pending, in_progress, done, error]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties: true
+
+    TaskCreate:
+      type: object
+      required: [title, content, source]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          minLength: 1
+        source:
+          type: string
+          enum: [email, manual]
+        priority:
+          type: string
+          enum: [high, medium, low]
+          default: medium
+        metadata:
+          type: object
+          additionalProperties: true
+
+    TaskUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, in_progress, done, error]
+        priority:
+          type: string
+          enum: [high, medium, low]
+
+    ActionPlan:
+      type: object
+      required: [id, task_id, steps, approval_required, risk_level, created_at, created_by]
+      properties:
+        id:
+          type: string
+          format: uuid
+        task_id:
+          type: string
+          format: uuid
+        steps:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 20
+        approval_required:
+          type: boolean
+        risk_level:
+          type: string
+          enum: [low, medium, high]
+        estimated_cost:
+          type: number
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+
+    ActionPlanCreate:
+      type: object
+      required: [task_id, steps, created_by]
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        steps:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 20
+        approval_required:
+          type: boolean
+          default: false
+        risk_level:
+          type: string
+          enum: [low, medium, high]
+          default: low
+        estimated_cost:
+          type: number
+          minimum: 0
+        created_by:
+          type: string
+
+    ApprovalRequest:
+      type: object
+      required: [id, plan_id, action_type, risk_reason, status, created_at, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+        action_type:
+          type: string
+        risk_reason:
+          type: string
+        estimated_cost:
+          type: number
+          minimum: 0
+        status:
+          type: string
+          enum: [pending, approved, rejected, expired]
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        reviewed_at:
+          type: string
+          format: date-time
+        reviewed_by:
+          type: string
+          format: email
+        review_comment:
+          type: string
+
+    ApprovalRequestCreate:
+      type: object
+      required: [plan_id, action_type, risk_reason]
+      properties:
+        plan_id:
+          type: string
+          format: uuid
+        action_type:
+          type: string
+        risk_reason:
+          type: string
+        estimated_cost:
+          type: number
+          minimum: 0
