@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: Claude Provider API
+  description: |
+    LLM Provider service implementing abstract LLMProvider interface.
+    Handles Claude API calls for text generation and health monitoring.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8002
+    description: Local development (Bronze tier)
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check if Claude Provider service and Claude API are healthy
+      operationId: health_check
+      responses:
+        '200':
+          description: Service and Claude API are healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderHealth'
+        '503':
+          description: Claude API is down or degraded
+
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      description: Expose Prometheus metrics for monitoring
+      operationId: get_metrics
+      responses:
+        '200':
+          description: Metrics in Prometheus format
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /generate:
+    post:
+      summary: Generate text completion
+      description: Generate text completion from prompt using Claude API
+      operationId: generate_completion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LLMRequest'
+      responses:
+        '200':
+          description: Text generation successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLMResponse'
+        '400':
+          description: Invalid request (prompt too long, invalid temperature)
+        '429':
+          description: Rate limit exceeded (will retry with backoff)
+        '503':
+          description: Claude API unavailable
+
+components:
+  schemas:
+    ProviderHealth:
+      type: object
+      required: [provider, status, last_check]
+      properties:
+        provider:
+          type: string
+          example: claude
+        status:
+          type: string
+          enum: [up, down, degraded]
+        last_check:
+          type: string
+          format: date-time
+        error_message:
+          type: string
+        latency_ms:
+          type: number
+          minimum: 0
+
+    LLMRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 100000
+        max_tokens:
+          type: integer
+          minimum: 1
+          maximum: 4096
+          default: 1000
+        temperature:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          default: 0.7
+        system_prompt:
+          type: string
+          maxLength: 10000
+
+    LLMResponse:
+      type: object
+      required: [text, provider, model, tokens_used]
+      properties:
+        text:
+          type: string
+        provider:
+          type: string
+          example: claude
+        model:
+          type: string
+          example: claude-sonnet-4-5
+        tokens_used:
+          type: integer
+          minimum: 0
+        finish_reason:
+          type: string
+          enum: [end_turn, max_tokens, stop_sequence]

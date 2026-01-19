@@ -85,5 +85,37 @@ def run_orchestrator():
     orchestrator = Orchestrator(config)
     orchestrator.run()
 
+@run_app.command("watcher")
+def run_watcher(
+    type: str = typer.Argument(..., help="Type of watcher: filesystem, gmail, whatsapp")
+):
+    """
+    Start a specific watcher service.
+    """
+    if not validate_config():
+        raise typer.Exit(code=1)
+
+    vault_path = os.getenv("VAULT_PATH")
+    
+    if type == "filesystem":
+        from ai_employee.watchers.filesystem_watcher import FileSystemWatcher
+        logger.info("Starting FileSystem Watcher...")
+        watcher = FileSystemWatcher(vault_path)
+        watcher.run()
+    elif type == "gmail":
+        from ai_employee.watchers.gmail_watcher import GmailWatcher
+        logger.info("Starting Gmail Watcher...")
+        credentials = os.getenv("GMAIL_CREDENTIALS_PATH", "credentials.json")
+        watcher = GmailWatcher(vault_path, credentials)
+        watcher.run()
+    elif type == "whatsapp":
+        from ai_employee.watchers.whatsapp_watcher import WhatsAppWatcher
+        logger.info("Starting WhatsApp Watcher...")
+        watcher = WhatsAppWatcher(vault_path)
+        watcher.run()
+    else:
+        typer.echo(f"Unknown watcher type: {type}")
+        raise typer.Exit(code=1)
+
 if __name__ == "__main__":
     app()

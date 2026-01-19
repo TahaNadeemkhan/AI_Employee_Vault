@@ -1,0 +1,139 @@
+openapi: 3.1.0
+info:
+  title: API Gateway
+  description: |
+    Central API Gateway routing requests to microservices.
+    Provides unified health checks and routes to Vault Service and LLM Provider.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Local development (Bronze tier)
+
+paths:
+  /health:
+    get:
+      summary: Aggregated health check
+      description: Check health of API Gateway and all downstream services
+      operationId: health_check
+      responses:
+        '200':
+          description: All services are healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AggregatedHealth'
+        '503':
+          description: One or more services are unhealthy
+
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      description: Expose Prometheus metrics for API Gateway
+      operationId: get_metrics
+      responses:
+        '200':
+          description: Metrics in Prometheus format
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /vault/{path}:
+    x-target-service: vault
+    all:
+      summary: Proxy to Vault Service
+      description: All requests under /vault/* are proxied to Vault Service
+      operationId: proxy_vault
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Proxied response from Vault Service
+        '404':
+          description: Vault Service endpoint not found
+        '503':
+          description: Vault Service unavailable
+
+  /llm/generate:
+    post:
+      summary: Generate text (proxied to LLM provider)
+      description: Generate text using configured LLM provider (Claude in Bronze tier)
+      operationId: generate_text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LLMRequest'
+      responses:
+        '200':
+          description: Text generation successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LLMResponse'
+        '503':
+          description: LLM provider unavailable
+
+components:
+  schemas:
+    AggregatedHealth:
+      type: object
+      required: [status, services]
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        services:
+          type: object
+          properties:
+            api_gateway:
+              $ref: '#/components/schemas/ServiceHealth'
+            vault:
+              $ref: '#/components/schemas/ServiceHealth'
+            claude_provider:
+              $ref: '#/components/schemas/ServiceHealth'
+            gmail_watcher:
+              $ref: '#/components/schemas/ServiceHealth'
+
+    ServiceHealth:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [up, down, degraded]
+        latency_ms:
+          type: number
+        error:
+          type: string
+
+    LLMRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+        max_tokens:
+          type: integer
+          default: 1000
+        temperature:
+          type: number
+          default: 0.7
+
+    LLMResponse:
+      type: object
+      required: [text, provider, model]
+      properties:
+        text:
+          type: string
+        provider:
+          type: string
+        model:
+          type: string
+        tokens_used:
+          type: integer

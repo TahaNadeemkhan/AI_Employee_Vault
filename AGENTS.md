@@ -1,0 +1,1 @@
+For every requests look at the Skills and use them. Never assume that you have the knowledge and prefer using skills when present.

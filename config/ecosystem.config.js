@@ -1,6 +1,10 @@
 /**
- * PM2 Ecosystem Configuration
+ * PM2 Ecosystem Configuration - Bronze Tier (CLI-Agent Architecture)
  * Personal AI Employee Process Management
+ *
+ * Architecture: Single container with PM2 managing:
+ * - Python Watchers (Perception/Sensors)
+ * - Ralph Loop (Agent Orchestrator)
  *
  * Usage:
  *   Start all processes: pm2 start config/ecosystem.config.js
@@ -13,70 +17,10 @@
 module.exports = {
   apps: [
     {
-      name: 'orchestrator',
-      script: 'run_orchestrator.py',
-      interpreter: 'python3',
-      cwd: '/mnt/d/piaic/AI_Employee_Vault',
-      instances: 1,
-      autorestart: true,
-      watch: false,
-      max_memory_restart: '200M',
-      env: {
-        NODE_ENV: 'production',
-        LOG_LEVEL: 'INFO',
-        VAULT_PATH: '/mnt/d/piaic/AI_Employee_Vault/vault'
-      },
-      error_file: './vault/Logs/pm2-orchestrator-error.log',
-      out_file: './vault/Logs/pm2-orchestrator-out.log',
-      log_file: './vault/Logs/pm2-orchestrator-combined.log',
-      time: true,
-      merge_logs: true
-    },
-    {
-      name: 'filesystem-watcher',
-      script: 'run_filesystem_watcher.py',
-      interpreter: 'python3',
-      cwd: '/mnt/d/piaic/AI_Employee_Vault',
-      instances: 1,
-      autorestart: true,
-      watch: false,
-      max_memory_restart: '150M',
-      env: {
-        NODE_ENV: 'production',
-        LOG_LEVEL: 'INFO',
-        VAULT_PATH: '/mnt/d/piaic/AI_Employee_Vault/vault'
-      },
-      error_file: './vault/Logs/pm2-filesystem-watcher-error.log',
-      out_file: './vault/Logs/pm2-filesystem-watcher-out.log',
-      log_file: './vault/Logs/pm2-filesystem-watcher-combined.log',
-      time: true,
-      merge_logs: true
-    },
-    {
       name: 'gmail-watcher',
-      script: 'run_gmail_watcher.py',
+      script: 'services/watchers/gmail_watcher.py',
       interpreter: 'python3',
-      cwd: '/mnt/d/piaic/AI_Employee_Vault',
-      instances: 1,
-      autorestart: true,
-      watch: false,
-      max_memory_restart: '200M',
-      env: {
-        NODE_ENV: 'production',
-        LOG_LEVEL: 'INFO',
-        VAULT_PATH: '/mnt/d/piaic/AI_Employee_Vault/vault'
-      },
-      error_file: './vault/Logs/pm2-gmail-watcher-error.log',
-      out_file: './vault/Logs/pm2-gmail-watcher-out.log',
-      log_file: './vault/Logs/pm2-gmail-watcher-combined.log',
-      time: true,
-      merge_logs: true
-    },
-    {
-      name: 'whatsapp-watcher',
-      script: 'run_whatsapp_watcher.py',
-      interpreter: 'python3',
-      cwd: '/mnt/d/piaic/AI_Employee_Vault',
+      cwd: '/app',
       instances: 1,
       autorestart: true,
       watch: false,
@@ -84,13 +28,45 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         LOG_LEVEL: 'INFO',
-        VAULT_PATH: '/mnt/d/piaic/AI_Employee_Vault/vault'
+        VAULT_PATH: '/app/vault',
+        GMAIL_CHECK_INTERVAL: '120',  // 2 minutes
+        GMAIL_CREDENTIALS_PATH: 'credentials.json',
+        GMAIL_TOKEN_PATH: 'token.pickle'
       },
-      error_file: './vault/Logs/pm2-whatsapp-watcher-error.log',
-      out_file: './vault/Logs/pm2-whatsapp-watcher-out.log',
-      log_file: './vault/Logs/pm2-whatsapp-watcher-combined.log',
+      error_file: '/app/vault/Logs/pm2-gmail-watcher-error.log',
+      out_file: '/app/vault/Logs/pm2-gmail-watcher-out.log',
+      log_file: '/app/vault/Logs/pm2-gmail-watcher-combined.log',
       time: true,
       merge_logs: true
+    },
+    // Placeholder for future watchers
+    // {
+    //   name: 'whatsapp-watcher',
+    //   script: 'services/watchers/whatsapp_watcher.py',
+    //   interpreter: 'python3',
+    //   // ... similar config
+    // },
+
+    // Note: Ralph Loop is NOT managed by PM2 in Bronze tier
+    // It's triggered by file system events or manually
+    // For Gold/Platinum tiers, we'll add:
+    // {
+    //   name: 'ralph-loop',
+    //   script: 'scripts/ralph-loop.sh',
+    //   args: 'Monitor vault/Needs_Action',
+    //   // ...
+    // }
+  ],
+
+  // PM2 Deploy configuration (for production deployment)
+  deploy: {
+    production: {
+      user: 'deploy',
+      host: 'your-server.com',
+      ref: 'origin/main',
+      repo: 'git@github.com:your-repo.git',
+      path: '/opt/ai-employee',
+      'post-deploy': 'npm install && pm2 reload config/ecosystem.config.js'
     }
-  ]
+  }
 };

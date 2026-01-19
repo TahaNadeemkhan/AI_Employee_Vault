@@ -56,33 +56,39 @@ class WhatsAppWatcher(BaseWatcher):
         self.session_path.mkdir(parents=True, exist_ok=True)
         self.processed_messages = set()
         self.playwright = None
-        self.browser = None
-        self.context = None
+        self.browser_context = None
         self.page = None
+        self.keywords = URGENT_KEYWORDS  # Expose keywords for testing/config
 
     def _init_browser(self):
-        """Initialize Playwright browser with persistent session"""
+        """Initialize Playwright browser with persistent context"""
         if not self.playwright:
             self.playwright = sync_playwright().start()
-            self.logger.info('🌐 Initializing Playwright browser...')
+            self.logger.info('🌐 Initializing Playwright browser (Persistent Context)...')
 
-            # More realistic User-Agent for WhatsApp detection bypass
             realistic_user_agent = (
                 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
                 'AppleWebKit/537.36 (KHTML, like Gecko) '
                 'Chrome/131.0.0.0 Safari/537.36'
             )
 
-            # Launch browser with anti-detection arguments
-            self.browser = self.playwright.chromium.launch(
+            # Use launch_persistent_context
+            # This automatically saves/loads LocalStorage, Cookies, etc. to session_path
+            self.browser_context = self.playwright.chromium.launch_persistent_context(
+                user_data_dir=str(self.session_path),
                 headless=False,  # Set to True for production
+                user_agent=realistic_user_agent,
+                viewport={'width': 1920, 'height': 1080},
+                locale='en-US',
+                timezone_id='America/New_York',
+                permissions=['geolocation'],
+                ignore_https_errors=True,
                 args=[
                     '--disable-blink-features=AutomationControlled',
                     '--disable-dev-shm-usage',
                     '--no-sandbox',
                     '--disable-setuid-sandbox',
                     '--disable-infobars',
-                    '--window-size=1920,1080',
                     '--disable-extensions',
                     '--disable-gpu',
                     '--disable-web-security',
@@ -90,25 +96,7 @@ class WhatsAppWatcher(BaseWatcher):
                 ]
             )
 
-            state_file = self.session_path / 'state.json'
-            if state_file.exists():
-                self.logger.info(f'📂 Loading session from {state_file}')
-                storage_state = str(state_file)
-            else:
-                self.logger.info('📂 No existing session file found')
-                storage_state = None
-
-            self.context = self.browser.new_context(
-                storage_state=storage_state,
-                user_agent=realistic_user_agent,
-                viewport={'width': 1920, 'height': 1080},
-                locale='en-US',
-                timezone_id='America/New_York',
-                permissions=['geolocation'],
-                ignore_https_errors=True
-            )
-
-            self.page = self.context.new_page()
+            self.page = self.browser_context.pages[0]
 
             # Remove webdriver property to avoid detection
             self.page.add_init_script("""
@@ -117,7 +105,7 @@ class WhatsAppWatcher(BaseWatcher):
                 });
             """)
 
-            self.logger.info('✅ Browser initialized')
+            self.logger.info('✅ Persistent Browser Context initialized')
 
     def _login_whatsapp(self):
         """Navigate to WhatsApp Web and handle login"""
@@ -390,9 +378,12 @@ class WhatsAppWatcher(BaseWatcher):
 
             # Create safe filename
             safe_chat = "".join(c for c in chat_name if c.isalnum() or c in (' ', '-', '_'))
-            safe_chat = safe_chat[:30]
-            timestamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-            filename = f"whatsapp-{timestamp}-{safe_chat}.md"
+            safe_chat = safe_chat.replace(' ', '_')[:30]
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            
+            # Format: WHATSAPP_{TIMESTAMP}_{SENDER}_{ID}.md
+            msg_hash = abs(hash(msg_text)) % 10000
+            filename = f"WHATSAPP_{timestamp}_{safe_chat}_{msg_hash}.md"
 
             dest = self.needs_action / filename
 
@@ -460,10 +451,8 @@ Detected urgent keywords: {', '.join(f'**{kw}**' for kw in keywords)}
         """Clean up browser resources"""
         if self.page:
             self.page.close()
-        if self.context:
-            self.context.close()
-        if self.browser:
-            self.browser.close()
+        if self.browser_context:
+            self.browser_context.close()
         if self.playwright:
             self.playwright.stop()
         self.logger.info('🧹 Browser cleanup complete')
