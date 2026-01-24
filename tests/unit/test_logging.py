@@ -3,7 +3,7 @@ import json
 import logging
 import pytest
 from io import StringIO
-from src.shared.logging.structured import setup_structured_logging, get_logger
+from shared.logging.structured import setup_structured_logging, get_logger
 
 
 def test_structured_logging_json_format():
@@ -19,7 +19,7 @@ def test_structured_logging_json_format():
     # We need to manually set the formatter since setup_structured_logging sets it on the root logger usually
     # or creates a new handler. Let's test the Formatter directly or the setup function.
     
-    from src.shared.logging.structured import JSONFormatter
+    from shared.logging.structured import JSONFormatter
     handler.setFormatter(JSONFormatter())
 
     logger.info("Test message", extra={"trace_id": "test-123"})

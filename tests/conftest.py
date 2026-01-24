@@ -17,10 +17,10 @@ from typing import Generator, Dict, Any
 from freezegun import freeze_time
 
 # Import mocks
-from tests.mocks.mock_playwright import MockPlaywright, create_mock_whatsapp_session
-from tests.mocks.mock_gmail_api import MockGmailAPI, build_mock_gmail_service
-from tests.mocks.mock_linkedin_api import MockLinkedInAPI, build_mock_linkedin_client
-from tests.mocks.mock_mcp_server import MockMCPServer, build_mock_mcp_server
+from mocks.mock_playwright import MockPlaywright, create_mock_whatsapp_session
+from mocks.mock_gmail_api import MockGmailAPI, build_mock_gmail_service
+from mocks.mock_linkedin_api import MockLinkedInAPI, build_mock_linkedin_client
+from mocks.mock_mcp_server import MockMCPServer, build_mock_mcp_server
 
 
 # ============================================================================

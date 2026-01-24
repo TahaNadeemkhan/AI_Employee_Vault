@@ -1,7 +1,7 @@
 """Unit tests for LLMProvider abstract base class."""
 import pytest
-from src.shared.providers.base import LLMProvider
-from src.shared.providers.types import LLMRequest, LLMResponse
+from shared.providers.base import LLMProvider
+from shared.providers.types import LLMRequest, LLMResponse
 
 
 def test_llm_provider_cannot_instantiate_abstract_class():

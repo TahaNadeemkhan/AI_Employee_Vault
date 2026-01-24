@@ -3,6 +3,9 @@
     "google-workspace": {
       "command": "uvx",
       "args": ["workspace-mcp", "--tools", "gmail", "calendar", "--single-user"]
+    },
+    "context7": {
+      "httpUrl": "https://mcp.context7.com/mcp"
     }
   }
 }

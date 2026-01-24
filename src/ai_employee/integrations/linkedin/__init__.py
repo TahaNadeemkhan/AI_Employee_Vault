@@ -6,7 +6,17 @@ from ai_employee.integrations.linkedin.linkedin_poster import (
     LinkedInPoster,
     LinkedInConfig,
     LinkedInAPIClient,
-    LinkedInPostGenerator
 )
 
-__all__ = ["LinkedInPoster", "LinkedInConfig", "LinkedInAPIClient", "LinkedInPostGenerator"]
+from ai_employee.integrations.linkedin.post_generator import (
+    LinkedInPostGenerator,
+    PostVariation,
+)
+
+__all__ = [
+    "LinkedInPoster",
+    "LinkedInConfig",
+    "LinkedInAPIClient",
+    "LinkedInPostGenerator",
+    "PostVariation",
+]

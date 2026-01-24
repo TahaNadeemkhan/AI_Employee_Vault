@@ -13,7 +13,7 @@ import tempfile
 import shutil
 from datetime import datetime
 
-from src.ai_employee.watchers.gmail_watcher import GmailWatcher
+from ai_employee.watchers.gmail_watcher import GmailWatcher
 
 
 class TestGmailWatcherAuthentication:

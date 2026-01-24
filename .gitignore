@@ -16,6 +16,14 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+.venv/
+venv/
+*.log
+
+# Node.js (for MCP servers)
+node_modules/
+package-lock.json
+npm-debug.log*
 
 # Docker volumes
 volumes/

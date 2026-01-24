@@ -152,6 +152,14 @@ class MockMCPServer:
                 return self._create_calendar_event(params)
             elif tool_name == "calendar.list_events":
                 return self._list_calendar_events(params)
+            else:
+                # Tool name matched but not implemented
+                request_id = self._log_call(tool_name, params, "error", f"Tool not implemented: {tool_name}")
+                return {
+                    "request_id": request_id,
+                    "status": "error",
+                    "error": f"Tool not implemented: {tool_name}"
+                }
 
         except Exception as e:
             request_id = self._log_call(tool_name, params, "error", str(e))

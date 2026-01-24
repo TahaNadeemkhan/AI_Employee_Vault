@@ -91,12 +91,22 @@ class MockBrowserContext:
         self.session_valid = session_valid
         self.pages: List[MockPage] = []
         self._storage_state: Dict[str, Any] = {}
+        self._setup_template: Optional[callable] = None
 
     def new_page(self) -> MockPage:
-        """Create new page."""
+        """Create new page with session state."""
         page = MockPage(session_valid=self.session_valid)
         self.pages.append(page)
+
+        # Apply session-based element setup
+        if self._setup_template:
+            self._setup_template(page)
+
         return page
+
+    def set_page_setup(self, setup_func: callable) -> None:
+        """Set function to setup new pages with elements."""
+        self._setup_template = setup_func
 
     def storage_state(self, path: Optional[str] = None) -> Dict[str, Any]:
         """Get or save storage state."""
@@ -189,23 +199,27 @@ def create_mock_whatsapp_session(valid: bool = True) -> MockBrowserContext:
         MockBrowserContext with WhatsApp page setup
     """
     context = MockBrowserContext(session_valid=valid)
-    page = context.new_page()
 
-    if not valid:
-        # Add QR code element (session expired)
-        qr_element = MockElement(
-            selector=WHATSAPP_SELECTORS["qr_code"],
-            attributes={"aria-label": "Scan me!"},
-            visible=True
-        )
-        page.add_element(WHATSAPP_SELECTORS["qr_code"], qr_element)
-    else:
-        # Add chat list element (session valid)
-        chat_list = MockElement(
-            selector=WHATSAPP_SELECTORS["chat_list"],
-            visible=True
-        )
-        page.add_element(WHATSAPP_SELECTORS["chat_list"], chat_list)
+    # Define setup function that will be applied to all new pages
+    def setup_page(page: MockPage):
+        if not valid:
+            # Add QR code element (session expired)
+            qr_element = MockElement(
+                selector=WHATSAPP_SELECTORS["qr_code"],
+                attributes={"aria-label": "Scan me!"},
+                visible=True
+            )
+            page.add_element(WHATSAPP_SELECTORS["qr_code"], qr_element)
+        else:
+            # Add chat list element (session valid)
+            chat_list = MockElement(
+                selector=WHATSAPP_SELECTORS["chat_list"],
+                visible=True
+            )
+            page.add_element(WHATSAPP_SELECTORS["chat_list"], chat_list)
+
+    # Set page setup template
+    context.set_page_setup(setup_page)
 
     return context
 
