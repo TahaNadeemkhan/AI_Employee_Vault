@@ -1,0 +1,48 @@
+#!/bin/bash
+# .claude/hooks/stop
+# Ralph Wiggum stop hook for Claude Code
+# Exit codes: 0 (complete), 1 (failed), 42 (continue)
+
+VAULT_PATH="${VAULT_PATH:-$PWD}"
+STATE_FILE="$VAULT_PATH/.claude/ralph-loop.local.md"
+
+# Check if state file exists
+if [ ! -f "$STATE_FILE" ]; then
+    # No loop running
+    exit 0
+fi
+
+# Parse state file (YAML frontmatter)
+TASK_FILE=$(grep '^task_file:' "$STATE_FILE" | sed 's/task_file: *//' | tr -d '"' | tr -d "'")
+MAX_ITER=$(grep '^max_iterations:' "$STATE_FILE" | sed 's/max_iterations: *//')
+CURRENT_ITER=$(grep '^iteration:' "$STATE_FILE" | sed 's/iteration: *//')
+
+if [ -z "$TASK_FILE" ] || [ -z "$MAX_ITER" ] || [ -z "$CURRENT_ITER" ]; then
+    echo "❌ Invalid state file format"
+    exit 1
+fi
+
+# Check if task file moved to Done
+NEEDS_ACTION_PATH="$VAULT_PATH/Needs_Action/$TASK_FILE"
+DONE_PATH="$VAULT_PATH/Done/$TASK_FILE"
+
+if [ ! -f "$NEEDS_ACTION_PATH" ] && [ -f "$DONE_PATH" ]; then
+    echo "✅ Ralph loop: Task file moved to Done. Exiting successfully."
+    rm -f "$STATE_FILE"
+    exit 0  # Complete
+fi
+
+# Check max iterations
+if [ "$CURRENT_ITER" -ge "$MAX_ITER" ]; then
+    echo "❌ Ralph loop: Max iterations ($MAX_ITER) reached. Exiting."
+    rm -f "$STATE_FILE"
+    exit 1  # Failed
+fi
+
+# Increment iteration
+NEW_ITER=$((CURRENT_ITER + 1))
+sed -i "s/^iteration: .*/iteration: $NEW_ITER/" "$STATE_FILE"
+
+# Continue loop
+echo "🔄 Ralph loop: Iteration $NEW_ITER/$MAX_ITER. Continuing..."
+exit 42  # Continue

@@ -501,6 +501,9 @@ class Orchestrator:
             except Exception as e:
                 self.logger.warning(f"⚠️ Could not initialize LinkedIn poster: {e}")
 
+        # Setup LLM Provider (Claude or CCR code)
+        self.llm_provider = self._setup_llm_provider()
+
         # Setup Google Auth
         self._setup_google_auth()
 
@@ -530,6 +533,72 @@ class Orchestrator:
                 
         except Exception as e:
             self.logger.error(f"❌ Failed to load credentials.json: {e}")
+
+    def _setup_llm_provider(self) -> Dict:
+        """
+        Setup LLM provider - Claude or CCR code.
+
+        Checks .env for USE_CCR_CODE preference.
+        Returns dict with 'command' and 'fallback_enabled'.
+        """
+        from ai_employee.utils.ccr_checker import check_ccr_available
+
+        # Check .env preference
+        use_ccr = os.getenv('USE_CCR_CODE', 'false').lower() == 'true'
+
+        if use_ccr:
+            # Verify CCR is available
+            ccr_status = check_ccr_available()
+            if ccr_status['available']:
+                self.logger.info("🔀 Using CCR code (user preference via .env)")
+                return {
+                    'command': 'ccr code',  # IMPORTANT: 'ccr code' not just 'ccr'
+                    'fallback_enabled': True
+                }
+            else:
+                self.logger.warning("⚠️ CCR code requested but not available, falling back to Claude")
+
+        # Default to Claude
+        self.logger.info("🤖 Using Claude")
+        return {
+            'command': 'claude',
+            'fallback_enabled': False
+        }
+
+    def switch_to_ccr(self) -> bool:
+        """
+        Switch to CCR code (for dashboard use).
+
+        Returns:
+            bool: True if switch successful, False if CCR not available
+        """
+        from ai_employee.utils.ccr_checker import check_ccr_available
+
+        ccr_status = check_ccr_available()
+        if ccr_status['available']:
+            self.llm_provider = {
+                'command': 'ccr code',  # CRITICAL: 'ccr code' not just 'ccr'
+                'fallback_enabled': True
+            }
+            self.logger.info("🔀 Switched to CCR code")
+            return True
+        else:
+            self.logger.error("❌ CCR code not available")
+            return False
+
+    def switch_to_claude(self) -> bool:
+        """
+        Switch back to Claude.
+
+        Returns:
+            bool: Always True
+        """
+        self.llm_provider = {
+            'command': 'claude',
+            'fallback_enabled': False
+        }
+        self.logger.info("🤖 Switched to Claude")
+        return True
 
     def _setup_logging(self) -> logging.Logger:
         """Configure logging with file and console handlers."""
