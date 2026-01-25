@@ -1,48 +1,77 @@
 #!/bin/bash
 # .claude/hooks/stop
 # Ralph Wiggum stop hook for Claude Code
-# Exit codes: 0 (complete), 1 (failed), 42 (continue)
+# Based on official Claude Code hooks documentation
+#
+# Exit codes (official):
+#   0 = Success (hook executed successfully)
+#   2 = Block stoppage (force Claude to continue)
+#   Other = Non-blocking error
+#
+# For Ralph Loop:
+#   - Exit 0 when task complete or failed (stop loop)
+#   - Exit 2 when task should continue (block stoppage, re-inject prompt)
 
 VAULT_PATH="${VAULT_PATH:-$PWD}"
 STATE_FILE="$VAULT_PATH/.claude/ralph-loop.local.md"
 
-# Check if state file exists
+# Read JSON input from stdin (optional, for advanced use)
+# INPUT=$(cat)
+
+# Check if Ralph Loop is active (state file exists)
 if [ ! -f "$STATE_FILE" ]; then
-    # No loop running
+    # No loop running - normal exit
     exit 0
 fi
 
-# Parse state file (YAML frontmatter)
+# Parse YAML frontmatter from state file
 TASK_FILE=$(grep '^task_file:' "$STATE_FILE" | sed 's/task_file: *//' | tr -d '"' | tr -d "'")
 MAX_ITER=$(grep '^max_iterations:' "$STATE_FILE" | sed 's/max_iterations: *//')
 CURRENT_ITER=$(grep '^iteration:' "$STATE_FILE" | sed 's/iteration: *//')
 
+# Validate state file format
 if [ -z "$TASK_FILE" ] || [ -z "$MAX_ITER" ] || [ -z "$CURRENT_ITER" ]; then
-    echo "❌ Invalid state file format"
-    exit 1
+    echo "❌ Ralph loop: Invalid state file format" >&2
+    rm -f "$STATE_FILE"
+    exit 0  # Exit normally, loop failed
 fi
 
-# Check if task file moved to Done
-NEEDS_ACTION_PATH="$VAULT_PATH/Needs_Action/$TASK_FILE"
-DONE_PATH="$VAULT_PATH/Done/$TASK_FILE"
+# Check if task file moved to Done folder (primary completion check)
+NEEDS_ACTION_PATH="$VAULT_PATH/vault/Needs_Action/$TASK_FILE"
+DONE_PATH="$VAULT_PATH/vault/Done/$TASK_FILE"
 
 if [ ! -f "$NEEDS_ACTION_PATH" ] && [ -f "$DONE_PATH" ]; then
-    echo "✅ Ralph loop: Task file moved to Done. Exiting successfully."
+    # Task completed successfully!
+    echo "✅ Ralph loop: Task '$TASK_FILE' moved to Done. Loop complete!"
     rm -f "$STATE_FILE"
-    exit 0  # Complete
+    exit 0  # Success - stop loop
 fi
 
-# Check max iterations
+# Check if max iterations reached
 if [ "$CURRENT_ITER" -ge "$MAX_ITER" ]; then
-    echo "❌ Ralph loop: Max iterations ($MAX_ITER) reached. Exiting."
+    # Max iterations - give up
+    echo "❌ Ralph loop: Max iterations ($MAX_ITER) reached. Stopping loop." >&2
+    echo "   Task '$TASK_FILE' incomplete. Manual intervention required." >&2
     rm -f "$STATE_FILE"
-    exit 1  # Failed
+    exit 0  # Exit normally, loop failed
 fi
 
-# Increment iteration
+# Task not complete yet - continue loop
 NEW_ITER=$((CURRENT_ITER + 1))
-sed -i "s/^iteration: .*/iteration: $NEW_ITER/" "$STATE_FILE"
 
-# Continue loop
-echo "🔄 Ralph loop: Iteration $NEW_ITER/$MAX_ITER. Continuing..."
-exit 42  # Continue
+# Update iteration count in state file (cross-platform compatible)
+TEMP_FILE="${STATE_FILE}.tmp"
+awk -v new_iter="$NEW_ITER" '
+    /^iteration:/ { print "iteration: " new_iter; next }
+    { print }
+' "$STATE_FILE" > "$TEMP_FILE" && mv "$TEMP_FILE" "$STATE_FILE"
+
+# Output feedback to Claude (will be visible in next iteration)
+echo "🔄 Ralph loop: Iteration $NEW_ITER/$MAX_ITER"
+echo "   Task: $TASK_FILE"
+echo "   Status: Still in Needs_Action - task not complete yet"
+echo "   Action: Continuing loop with previous context..."
+
+# Exit code 2 = Block stoppage (force Claude to continue)
+# This tells Claude Code to re-inject the prompt and keep going
+exit 2
