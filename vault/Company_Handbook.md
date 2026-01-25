@@ -3,6 +3,15 @@ type: handbook
 version: 1.0.0
 last_updated: 2026-01-19
 purpose: AI Employee reasoning rules and decision-making guidelines
+approved_vendors:
+  - CloudTools Inc
+  - Microsoft
+  - Google
+  - AWS
+team_members:
+  - alice@company.com
+  - bob@company.com
+  - charlie@company.com
 ---
 
 # Company Handbook - AI Employee Operating Manual

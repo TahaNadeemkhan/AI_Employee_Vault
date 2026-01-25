@@ -149,12 +149,27 @@ class GoldenFlowPlanGenerator:
     def assess_communication_risk(self, task_content: str) -> RiskLevel:
         """
         Communication Risk:
-        - LOW: Internal team OR existing client
+        - LOW: Internal team OR existing client OR no communication
         - MEDIUM: External individual (first-time)
         - HIGH: New contact OR broadcast/public
         """
-        recipient = self._extract_recipient(task_content)
         content_lower = task_content.lower()
+
+        # First, check if task involves communication
+        communication_keywords = ['email', 'send', 'message', 'reply', 'respond', 'notify', 'post', 'publish', 'tweet', 'share']
+        has_communication = any(kw in content_lower for kw in communication_keywords)
+
+        # If no communication involved (e.g., just payment), risk is LOW
+        if not has_communication:
+            return RiskLevel.LOW
+
+        # Check for public/broadcast keywords
+        public_keywords = ['post', 'public', 'linkedin', 'twitter', 'broadcast', 'social media']
+        if any(kw in content_lower for kw in public_keywords):
+            return RiskLevel.HIGH
+
+        # Extract recipient for communication tasks
+        recipient = self._extract_recipient(task_content)
 
         # Check team members
         team_members = self.handbook.get('team_members', [])
@@ -165,11 +180,6 @@ class GoldenFlowPlanGenerator:
         active_clients = self.goals.get('active_clients', [])
         if recipient and recipient in active_clients:
             return RiskLevel.LOW
-
-        # Check for public/broadcast keywords
-        public_keywords = ['post', 'public', 'linkedin', 'twitter', 'broadcast', 'social media']
-        if any(kw in content_lower for kw in public_keywords):
-            return RiskLevel.HIGH
 
         # External first-time
         if recipient:
