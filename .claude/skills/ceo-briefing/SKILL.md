@@ -39,17 +39,17 @@ Calculate:
 - Client-facing vs internal task ratio
 
 ### Step 3: Review System Activity
-Find recent log files:
+Find recent structured log files:
 
 ```
-Use Glob: "Logs/2026-01-*.md"
+Use Glob: "Logs/2026-01-*.json"
 ```
 
-Analyze for:
-- Processing patterns and timestamps
-- Error rates or failures
-- Peak activity periods
-- System uptime indicators
+Analyze JSON records for:
+- Action patterns and success/failure results
+- Error rates in "action_type": "execution_error"
+- Approval patterns (approved vs rejected)
+- System activity based on timestamps
 
 ### Step 4: Check Current Status
 Identify pending and blocked items:
@@ -63,13 +63,37 @@ Count:
 - Items awaiting processing
 - Items requiring human approval
 - Tasks stuck > 48 hours (bottleneck indicator)
+- Unprocessed audit items in JSON logs
 
 ### Step 5: Calculate Financial Metrics
-Based on Business_Goals.md analysis:
-- Compare current MTD revenue vs monthly target
-- Identify revenue-generating tasks from completed work
-- Note subscription costs vs thresholds
-- Flag late payment risks
+
+**🔥 GOLD TIER: Use Finance Manager Integration**
+
+Run the Finance Manager to get real accounting data from Bank_Transactions.csv:
+
+```bash
+cd /mnt/d/piaic/AI_Employee_Vault && uv run python src/ai_employee/integrations/finance_manager.py
+```
+
+Parse the output to extract:
+- **Total Revenue** (from revenue transactions)
+- **Total Expenses** (from expense transactions)
+- **Net Income** (revenue - expenses)
+- **Active Subscriptions** (monthly recurring costs)
+- **Anomalies** (duplicate subscriptions, high-cost items, banking fees)
+- **Revenue by Client** (breakdown of income sources)
+
+Compare with Business_Goals.md targets:
+- Current MTD revenue vs monthly target
+- Subscription costs vs $500/month threshold
+- Net income trends
+- Client revenue distribution
+
+Identify:
+- Top expense categories consuming budget
+- Underutilized subscriptions (potential savings)
+- High-value clients (>$1,000/month)
+- Revenue shortfalls or surplus
 
 ### Step 6: Identify Bottlenecks
 Analyze for critical issues:
@@ -107,18 +131,22 @@ Use Edit on dashboard.md:
 - Update Last Updated timestamp
 ```
 
-**Create Log Entry:**
+**Create Structured Log Entry:**
 ```
-Use Edit/Write on Logs/YYYY-MM-DD.md:
+Use JsonLogger or manual Write to Logs/YYYY-MM-DD.json:
 
-## HH:MM:SS - CEO Briefing Generated
-
-**Type:** Weekly Executive Summary
-**Briefing File:** Briefings/CEO-Briefing-YYYY-MM-DD.md
-**Tasks Analyzed:** [count]
-**Metrics Reviewed:** [count] key metrics
-**Recommendations:** [count] proactive suggestions
-**Status:** ✅ Completed
+{
+    "timestamp": "[ISO Timestamp]",
+    "action_type": "ceo_briefing_generated",
+    "actor": "claude_code",
+    "target": "Briefings/CEO-Briefing-YYYY-MM-DD.md",
+    "parameters": {
+        "tasks_analyzed": [count],
+        "metrics_reviewed": [count],
+        "recommendations": [count]
+    },
+    "result": "success"
+}
 ```
 
 ### Step 10: Report Results

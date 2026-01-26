@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  ai-employee:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: ai-employee-bronze
+
+    # Volume mounts
+    volumes:
+      # Vault data (persistent storage)
+      - ../vault:/app/vault
+
+      # Mount CLI authentication configs (read-only)
+      # This allows CLIs to use pre-authenticated sessions
+      - ~/.config:/root/.config:ro
+
+      # Mount .claude directory for skills (read-only)
+      - ../.claude:/app/.claude:ro
+
+      # Optional: Mount .gemini for Gemini-specific configs
+      - ../.gemini:/app/.gemini:ro
+
+    # Environment variables (loaded from .env file)
+    env_file:
+      - .env
+
+    # Environment variable defaults
+    environment:
+      - NODE_ENV=production
+      - PYTHONUNBUFFERED=1
+      - VAULT_PATH=/app/vault
+      - LLM_PROVIDER=${LLM_PROVIDER:-claude}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+
+    # Restart policy
+    restart: unless-stopped
+
+    # Resource limits (Bronze tier - laptop friendly)
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+
+    # Health check (optional - checks if PM2 is running)
+    healthcheck:
+      test: ["CMD", "pm2", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+    # Logging configuration
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Network mode (default bridge is fine for Bronze tier)
+    # For production, you might want custom networks
+
+    # stdin and tty for interactive debugging (optional)
+    # stdin_open: true
+    # tty: true
+
+# Optional: Named volumes for persistent data
+# volumes:
+#   vault-data:

@@ -1,0 +1,12 @@
+{
+  "id": "msg_002",
+  "chat_id": "chat_67890",
+  "sender": "+1-555-0200",
+  "sender_name": "Friend",
+  "timestamp": "2026-01-19T11:00:00Z",
+  "text": "Hey, how are you doing? Want to grab coffee later?",
+  "keywords_matched": [],
+  "reply_url": "https://wa.me/15550200",
+  "read": false,
+  "media": null
+}

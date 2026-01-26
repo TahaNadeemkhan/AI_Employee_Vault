@@ -4,24 +4,39 @@
     "type": "split",
     "children": [
       {
-        "id": "addb32f182bc5d26",
+        "id": "9c8a4b10747502d2",
         "type": "tabs",
         "children": [
           {
-            "id": "b47a3c0bf49d9547",
+            "id": "f48a84df7d15ebfc",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Done/gmail-20260112-225938-Urgent send me money.md",
+                "file": "vault/Company_Handbook.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "gmail-20260112-225938-Urgent send me money"
+              "title": "Company_Handbook"
+            }
+          },
+          {
+            "id": "d62d7c0d1d15d2fa",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "vault/Done/PLAN_TASK_email_alice.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "PLAN_TASK_email_alice"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -183,44 +198,45 @@
       "bases:Create new base": false
     }
   },
-  "active": "b47a3c0bf49d9547",
+  "active": "d62d7c0d1d15d2fa",
   "lastOpenFiles": [
-    "setup_task_scheduler.ps1.tmp.6924.1768287746231",
-    "setup_task_scheduler.ps1.tmp.6924.1768287702861",
-    "setup_cron.sh.tmp.6924.1768287672366",
-    "setup_cron.sh.tmp.6924.1768287515122",
-    "orchestrator.py.tmp.6924.1768287433532",
-    "Needs_Action/gmail-20260113-104419-Failed preview deployments on team tahanadeemkhans.md",
-    "Needs_Action/gmail-20260113-104419-Card Authorization.md",
-    "Needs_Action/gmail-20260113-104419-6 of 7 failed international transactions limit use.md",
-    "Needs_Action/gmail-20260113-104419-Failed preview deployment on team tahanadeemkhans .md",
-    "Needs_Action/gmail-20260113-104419-Action needed cluster inactivity.md",
-    "Needs_Action/gmail-20260113-104419-Task Created buy grocery.md",
-    "Needs_Action/gmail-20260113-104419-An unknown device or browser has been used to acce.md",
-    "Needs_Action/gmail-20260113-104419-Urgent send me money.md",
-    "Needs_Action/gmail-20260113-104418-Urgent send me money.md",
-    "whatsapp_watcher.py.tmp.6924.1768282660373",
-    "whatsapp_watcher.py.tmp.6924.1768282217657",
-    "whatsapp_watcher.py.tmp.6924.1768282132962",
-    "whatsapp_session_data/state.json",
-    "whatsapp_watcher.py.tmp.6924.1768280547884",
-    "whatsapp_watcher.py.tmp.6924.1768280513879",
-    "errors/Screenshot 2026-01-13 091720.png",
-    "dashboard.md",
-    "Done/gmail-20260112-225938-Urgent send me money.md",
-    "Logs/2026-01-13.md",
-    "Logs/2026-01-11.md",
-    "Business_Goals.md",
-    "Done/whatsapp_follow_up.md",
-    "Done/client_invoice_request.md",
-    "Done/test_orchestrator.md",
-    "mcp_servers/README.md",
-    "Done/test.md",
-    "Done/test2.md",
-    "Needs_Action/test2.md",
-    "Inbox/test2.md",
-    "Inbox/test.md",
-    "Needs_Action/test.md",
-    "DpiaicAI_Employee_Vault/Inbox/Untitled.md"
+    "vault/Accounting/INVOICE_20260123_001.md",
+    "history/prompts/silver-tier/006-fix-plan-logic.green.prompt.md",
+    "src/ai_employee/core/__pycache__/plan_generator.cpython-313.pyc.134321874251200",
+    "history/prompts/silver-tier/005-implement-plan-creation.green.prompt.md",
+    "src/ai_employee/core/__pycache__/task_analyzer.cpython-313.pyc",
+    "src/ai_employee/core/__pycache__/plan_generator.cpython-313.pyc",
+    "src/ai_employee/core/__pycache__/plan_generator.cpython-313.pyc.129329679964832",
+    "src/ai_employee/core/__pycache__/orchestrator.cpython-313.pyc.129329690624048",
+    "scripts/verify_plan_creation.py",
+    "specs/005-silver-tier/tasks.md.tmp.715.1768909097940",
+    "tests/unit/integrations/test_linkedin_alignment.py",
+    "tests/unit/integrations/test_linkedin_alignment.py.tmp.715.1768909075342",
+    "src/ai_employee/utils/business_goals.py",
+    "vault/dashboard.md",
+    "vault/Company_Handbook.md",
+    "vault/Business_Goals.md",
+    "vault/Done/whatsapp_follow_up.md",
+    "dashboard/node_modules/micromark-core-commonmark/readme.md",
+    "dashboard/node_modules/d3-scale/README.md",
+    "dashboard/node_modules/redux/LICENSE.md",
+    "dashboard/node_modules/d3-ease/README.md",
+    "dashboard/node_modules/redux-thunk/README.md",
+    "dashboard/node_modules/style-to-object/README.md",
+    "dashboard/node_modules/extend/README.md",
+    "dashboard/node_modules/parse-entities/node_modules/@types/unist/README.md",
+    "dashboard/node_modules/@types/hast/README.md",
+    "dashboard/node_modules/@types/unist/README.md",
+    "dashboard/node_modules/@types/estree-jsx/README.md",
+    "dashboard/node_modules/@types/debug/README.md",
+    "dashboard/node_modules/@types/ms/README.md",
+    "dashboard/node_modules/es-toolkit/CHANGELOG.md",
+    "dashboard/node_modules/@next/swc-linux-x64-musl/README.md",
+    "dashboard/node_modules/tailwind-merge/README.md",
+    "dashboard/node_modules/tailwind-merge/LICENSE.md",
+    "dashboard/node_modules/@tailwindcss/oxide-linux-x64-musl/README.md",
+    "dashboard/node_modules/lightningcss-linux-x64-musl/README.md",
+    "dashboard/public/file.svg",
+    "errors/Screenshot 2026-01-13 091720.png"
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "id": "msg_001",
+  "chat_id": "chat_12345",
+  "sender": "+1-555-0100",
+  "sender_name": "Client A",
+  "timestamp": "2026-01-19T10:30:00Z",
+  "text": "Hey! The invoice payment is URGENT. Can you process it today? We need it done ASAP!",
+  "keywords_matched": ["urgent", "invoice", "payment"],
+  "reply_url": "https://wa.me/15550100",
+  "read": false,
+  "media": null
+}

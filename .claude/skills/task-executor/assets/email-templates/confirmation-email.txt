@@ -1,0 +1,27 @@
+Subject: Confirmation: {{ACTION_DESCRIPTION}}
+
+Dear {{RECIPIENT_NAME}},
+
+This email confirms that the following action has been completed:
+
+**Action:** {{ACTION_DESCRIPTION}}
+**Date:** {{DATE}}
+**Reference:** {{REFERENCE_NUMBER}}
+
+**Details:**
+{{DETAILS}}
+
+{{#if NEXT_STEPS}}
+**Next Steps:**
+{{NEXT_STEPS}}
+{{/if}}
+
+If you have any questions or concerns, please reply to this email.
+
+Best regards,
+{{SENDER_NAME}}
+{{COMPANY_NAME}}
+
+---
+Sent by AI Employee
+Automated Task Execution System

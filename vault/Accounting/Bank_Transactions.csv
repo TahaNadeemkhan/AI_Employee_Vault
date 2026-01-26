@@ -1,0 +1,15 @@
+date,description,amount,category,type,merchant,status
+2026-01-01,Monthly Office Rent,-1500.00,Operating Expense,debit,WeWork,cleared
+2026-01-02,Client A - Invoice #001 Payment,2500.00,Revenue,credit,Client A,cleared
+2026-01-03,Adobe Creative Cloud Subscription,-54.99,Software,debit,Adobe,cleared
+2026-01-04,AWS Cloud Services,-127.43,Infrastructure,debit,Amazon Web Services,cleared
+2026-01-05,Coffee Shop Meeting Expense,-45.20,Business Meals,debit,Starbucks,cleared
+2026-01-06,Client B - Project Alpha Payment,3500.00,Revenue,credit,Client B,cleared
+2026-01-07,Notion Workspace Subscription,-15.00,Software,debit,Notion Labs,cleared
+2026-01-08,LinkedIn Premium Business,-59.99,Marketing,debit,LinkedIn,cleared
+2026-01-09,Zoom Pro Subscription,-14.99,Software,debit,Zoom Video,cleared
+2026-01-10,Freelancer Payment - Design Work,-800.00,Contractor,debit,John Designer,cleared
+2026-01-11,Client C - Consulting Fee,1200.00,Revenue,credit,Client C,cleared
+2026-01-12,Slack Workspace Subscription,-12.50,Software,debit,Slack Technologies,cleared
+2026-01-13,Domain Renewal - mycompany.com,-35.00,Infrastructure,debit,GoDaddy,cleared
+2026-01-14,Bank Monthly Service Fee,-15.00,Banking Fee,debit,Chase Bank,cleared

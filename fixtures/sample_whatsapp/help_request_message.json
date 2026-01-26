@@ -1,0 +1,16 @@
+{
+  "id": "msg_004",
+  "chat_id": "chat_22222",
+  "sender": "+1-555-0400",
+  "sender_name": "Customer Support Request",
+  "timestamp": "2026-01-19T14:30:00Z",
+  "text": "I need help with my order #9876. It was supposed to arrive yesterday but I haven't received it yet. Can you please check the status?",
+  "keywords_matched": ["help", "order"],
+  "reply_url": "https://wa.me/15550400",
+  "read": false,
+  "media": {
+    "type": "image",
+    "url": "https://example.com/order_screenshot.jpg",
+    "caption": "Order confirmation screenshot"
+  }
+}
