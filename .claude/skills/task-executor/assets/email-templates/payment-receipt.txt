@@ -1,0 +1,35 @@
+Subject: Payment Receipt - {{AMOUNT}} ({{PAYMENT_DATE}})
+
+Dear {{RECIPIENT_NAME}},
+
+Thank you for your payment. This email serves as your receipt.
+
+**Payment Details:**
+- Amount Paid: {{AMOUNT}}
+- Payment Date: {{PAYMENT_DATE}}
+- Payment Method: {{PAYMENT_METHOD}}
+- Transaction ID: {{TRANSACTION_ID}}
+- Invoice Reference: {{INVOICE_NUMBER}}
+
+**Paid To:**
+{{COMPANY_NAME}}
+{{COMPANY_ADDRESS}}
+
+**Balance:**
+{{#if REMAINING_BALANCE}}
+Remaining Balance: {{REMAINING_BALANCE}}
+{{else}}
+Your account is now fully paid. Thank you!
+{{/if}}
+
+Please keep this receipt for your records.
+
+If you have any questions about this payment, please contact us at {{SUPPORT_EMAIL}}.
+
+Best regards,
+{{SENDER_NAME}}
+{{COMPANY_NAME}}
+
+---
+Sent by AI Employee
+Automated Task Execution System

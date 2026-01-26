@@ -1,0 +1,26 @@
+Subject: Invoice {{INVOICE_NUMBER}} - {{AMOUNT}}
+
+Dear {{RECIPIENT_NAME}},
+
+Please find attached invoice {{INVOICE_NUMBER}} for the amount of {{AMOUNT}}.
+
+**Invoice Details:**
+- Invoice Number: {{INVOICE_NUMBER}}
+- Date: {{DATE}}
+- Amount: {{AMOUNT}}
+- Payment Terms: {{PAYMENT_TERMS}}
+
+**Payment Instructions:**
+{{PAYMENT_INSTRUCTIONS}}
+
+If you have any questions regarding this invoice, please don't hesitate to contact us.
+
+Thank you for your business.
+
+Best regards,
+{{SENDER_NAME}}
+{{COMPANY_NAME}}
+
+---
+Sent by AI Employee
+Automated Task Execution System

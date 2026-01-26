@@ -6,9 +6,11 @@
         "workspace-mcp",
         "--tools",
         "gmail",
-        "calendar",
-        "--single-user"
-      ]
+        "calendar"
+      ],
+      "env": {
+        "OAUTHLIB_INSECURE_TRANSPORT": "1"
+      }
     }
   }
 }

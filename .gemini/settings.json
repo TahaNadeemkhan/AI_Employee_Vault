@@ -1,7 +1,19 @@
 {
+  "enabledMcpjsonServers": [
+    "google-workspace"
+  ],
   "mcpServers": {
     "context7": {
       "httpUrl": "https://mcp.context7.com/mcp"
+    },
+    "google-workspace": {
+      "command": "uvx",
+      "args": ["workspace-mcp", "--tools", "gmail", "calendar", "--single-user"],
+      "env": {
+        "OAUTHLIB_INSECURE_TRANSPORT": "1",
+        "GOOGLE_CLIENT_SECRET_PATH": "client_secret.json"
+      }
     }
-  }
+  },
+  "enableAllProjectMcpServers": true
 }
